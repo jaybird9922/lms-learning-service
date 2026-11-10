@@ -15,8 +15,8 @@ import java.util.Locale;
  * Real call to enrollment-service. Turn on with ENROLLMENT_MODE=rest (and ENROLLMENT_URL if
  * the host/port differs). Inside the compose network use the service name, not localhost.
  *
- * The caller's identity is forwarded: Authorization (once Keycloak exists) plus the
- * X-User / X-Role stand-in headers.
+ * The caller's bearer token is forwarded (Authorization header), plus the old X-User /
+ * X-Role headers for an enrollment-service that has not moved to Keycloak yet.
  */
 @Component
 @ConditionalOnProperty(name = "lms.enrollment.mode", havingValue = "rest")

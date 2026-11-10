@@ -3,10 +3,7 @@
 
 lms:
   environment-label: "DEV - served by config-service (Flyway builds the schema + seed data, SQL logging on)"
-  auth:
-    # Dev convenience: with no X-User / X-Role headers the caller is admin1.
-    default-username: admin1
-    default-role: admin
+  # Phase 2: no default caller any more - every request needs a Keycloak bearer token.
 
 spring:
   flyway:

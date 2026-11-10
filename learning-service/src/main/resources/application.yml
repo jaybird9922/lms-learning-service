@@ -12,6 +12,14 @@ spring:
     password: ${DB_PASSWORD:lms}
   jpa:
     open-in-view: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Phase 2 (same as user-service): tokens are issued through the gateway, so the
+          # iss claim is the gateway's address; signing keys are fetched over the internal network.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/auth/realms/learninghub}
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://keycloak:8080/auth/realms/learninghub/protocol/openid-connect/certs}
   flyway:
     enabled: true
     # Schema migrations: every profile. The dev profile adds db/dev (seed data).
@@ -24,7 +32,7 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://discovery-service:8761/eureka}
-    # off by default so the service runs alone; compose turns it on
+    # compose turns it on; off when the jar runs alone outside Docker
     enabled: ${EUREKA_ENABLED:false}
   instance:
     prefer-ip-address: true
@@ -36,6 +44,9 @@ management:
         include: health,info,env
 
 lms:
+  user-service:
+    # A Eureka NAME, not host:port. The @LoadBalanced RestClient resolves it to a live instance.
+    url: ${USER_SERVICE_URL:http://user-service}
   enrollment:
     # stub = use the lists below (enrollment-service not needed)
     # rest = call enrollment-service GET /api/enrollment/state (set ENROLLMENT_MODE=rest)
@@ -66,11 +77,6 @@ spring:
 
 lms:
   environment-label: DEV - local fallback (config-service not reachable)
-  auth:
-    # Dev convenience: with no X-User / X-Role headers you are admin1 (sees everything).
-    # Prod has no default, so prod answers 401 unless both headers are sent.
-    default-username: admin1
-    default-role: admin
 
 logging:
   level:

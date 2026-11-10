@@ -1,5 +1,5 @@
 # PROD profile for learning-service, served by the config service.
-# No default caller in prod: requests without X-User / X-Role get 401.
+# Phase 2: every profile requires a Keycloak bearer token (no token -> 401).
 lms:
   environment-label: "PROD - served by config-service (Flyway schema only, no seed data, SQL logging off)"
 

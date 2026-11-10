@@ -1,0 +1,1405 @@
+{
+  "info": {
+    "name": "LMS - learning-service (Phase 2: Security)",
+    "description": "Jay Schraml - learning-service. Run the folders in order; folder 1 stores the tokens the others use. Everything goes through the gateway at {{gatewayUrl}}. Start the stack first: docker compose up --build",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 \u00b7 No token \u2192 401",
+      "item": [
+        {
+          "name": "GET /api/learning/classes (no Authorization header) \u2192 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 - the gateway forwarded it, learning-service rejected it', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/learning/overview (no token) \u2192 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/overview"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phase 1 headers X-User/X-Role are ignored \u2192 still 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User",
+                "value": "admin1"
+              },
+              {
+                "key": "X-Role",
+                "value": "admin"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 - identity only comes from a verified token now', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 \u00b7 Authentication",
+      "item": [
+        {
+          "name": "Login as student1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 - Keycloak issued a token', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('got an access_token', () => pm.expect(b.access_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('studentToken', b.access_token);",
+                  "// decode the payload so username + roles are visible in the console during the demo",
+                  "const p = JSON.parse(atob(b.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log(p.preferred_username, p.realm_access.roles, 'iss=' + p.iss);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "learninghub-spa"
+                },
+                {
+                  "key": "username",
+                  "value": "student1"
+                },
+                {
+                  "key": "password",
+                  "value": "student123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
+            }
+          }
+        },
+        {
+          "name": "Login as janderson (teacher of AP Pre Calculus)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 - Keycloak issued a token', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('got an access_token', () => pm.expect(b.access_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('teacherToken', b.access_token);",
+                  "// decode the payload so username + roles are visible in the console during the demo",
+                  "const p = JSON.parse(atob(b.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log(p.preferred_username, p.realm_access.roles, 'iss=' + p.iss);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "learninghub-spa"
+                },
+                {
+                  "key": "username",
+                  "value": "janderson"
+                },
+                {
+                  "key": "password",
+                  "value": "teacher123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
+            }
+          }
+        },
+        {
+          "name": "Login as ppatel (a different teacher)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 - Keycloak issued a token', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('got an access_token', () => pm.expect(b.access_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('otherTeacherToken', b.access_token);",
+                  "// decode the payload so username + roles are visible in the console during the demo",
+                  "const p = JSON.parse(atob(b.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log(p.preferred_username, p.realm_access.roles, 'iss=' + p.iss);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "learninghub-spa"
+                },
+                {
+                  "key": "username",
+                  "value": "ppatel"
+                },
+                {
+                  "key": "password",
+                  "value": "teacher123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
+            }
+          }
+        },
+        {
+          "name": "Login as admin1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 - Keycloak issued a token', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('got an access_token', () => pm.expect(b.access_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('adminToken', b.access_token);",
+                  "// decode the payload so username + roles are visible in the console during the demo",
+                  "const p = JSON.parse(atob(b.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log(p.preferred_username, p.realm_access.roles, 'iss=' + p.iss);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "learninghub-spa"
+                },
+                {
+                  "key": "username",
+                  "value": "admin1"
+                },
+                {
+                  "key": "password",
+                  "value": "admin123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
+            }
+          }
+        },
+        {
+          "name": "Login with a wrong password \u2192 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 - credentials rejected', () => pm.response.to.have.status(401));",
+                  "pm.test('no token issued', () => pm.expect(pm.response.json().access_token).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "learninghub-spa"
+                },
+                {
+                  "key": "username",
+                  "value": "student1"
+                },
+                {
+                  "key": "password",
+                  "value": "wrong-password"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 \u00b7 Authorization (role + ownership)",
+      "item": [
+        {
+          "name": "Student \u2192 /overview \u2192 student tiles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/overview"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('role = student', () => pm.expect(pm.response.json().role).to.eql('student'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher \u2192 /overview \u2192 teacher tiles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/overview"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('role = teacher', () => pm.expect(pm.response.json().role).to.eql('teacher'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin \u2192 /overview \u2192 admin tiles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/overview"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('role = admin', () => pm.expect(pm.response.json().role).to.eql('admin'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student \u2192 /classes \u2192 only enrolled courses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(c => c.id);",
+                  "pm.test('5 enrolled courses', () => pm.expect(ids.length).to.eql(5));",
+                  "pm.test('not enrolled in AP Calc BC', () => pm.expect(ids).to.not.include('ap-calc-bc'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher \u2192 /classes \u2192 only own courses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('every row is janderson\\'s', () => pm.response.json().forEach(c => pm.expect(c.teacherUsername).to.eql('janderson')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin \u2192 /classes \u2192 all 7 courses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('7 courses', () => pm.expect(pm.response.json().length).to.eql(7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student \u2192 plan of an enrolled course \u2192 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('student cannot mark', () => pm.expect(pm.response.json().canMark).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student \u2192 plan of a course not enrolled \u2192 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/ap-calc-bc"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 - ownership check', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other teacher (ppatel) \u2192 janderson's plan \u2192 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherTeacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 - not your course', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher \u2192 own plan (remember next class)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('teacher can mark', () => pm.expect(b.canMark).to.eql(true));",
+                  "pm.collectionVariables.set('itemId', b.nextClass.id);",
+                  "pm.collectionVariables.set('percentBefore', b.percent);",
+                  "console.log('next class id', b.nextClass.id, 'percent', b.percent);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student \u2192 mark a class complete \u2192 403 (role rule)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 - students never mark', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other teacher \u2192 mark janderson's class \u2192 403 (ownership)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherTeacherToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 - not your course', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher \u2192 mark own class complete \u2192 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('completed by janderson', () => pm.expect(b.item.completedBy).to.eql('janderson'));",
+                  "pm.test('percent went up', () => pm.expect(b.coursePercent).to.be.above(Number(pm.collectionVariables.get('percentBefore'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student sees the teacher's change",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get('itemId'));",
+                  "pm.test('that class is now completed', () => pm.expect(pm.response.json().items.find(i => i.id === id).completed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Teacher \u2192 undo (mark not complete) \u2192 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin \u2192 /courses \u2192 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/courses"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student \u2192 /courses \u2192 403 (admin only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/courses"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 \u00b7 User registration (user-service)",
+      "item": [
+        {
+          "name": "Register a new account (no token, public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/users/register"
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{newUsername}}\",\n  \"email\": \"{{newUsername}}@learninghub.local\",\n  \"firstName\": \"New\",\n  \"lastName\": \"Student\",\n  \"password\": \"newpass123\",\n  \"gradeLevel\": \"junior\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const u = 'demo' + Date.now().toString().slice(-8);",
+                  "pm.collectionVariables.set('newUsername', u);",
+                  "console.log('registering:', u);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 - Created', () => pm.response.to.have.status(201));",
+                  "pm.test('role forced to student', () => pm.expect(pm.response.json().role).to.eql('student'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register the same username again \u2192 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/users/register"
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{newUsername}}\",\n  \"email\": \"{{newUsername}}@learninghub.local\",\n  \"firstName\": \"New\",\n  \"lastName\": \"Student\",\n  \"password\": \"newpass123\",\n  \"gradeLevel\": \"junior\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 - Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as the new account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 - Keycloak issued a token', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('got an access_token', () => pm.expect(b.access_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('newUserToken', b.access_token);",
+                  "// decode the payload so username + roles are visible in the console during the demo",
+                  "const p = JSON.parse(atob(b.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log(p.preferred_username, p.realm_access.roles, 'iss=' + p.iss);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "learninghub-spa"
+                },
+                {
+                  "key": "username",
+                  "value": "{{newUsername}}"
+                },
+                {
+                  "key": "password",
+                  "value": "newpass123"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
+            }
+          }
+        },
+        {
+          "name": "New student \u2192 /api/learning/overview \u2192 200 (role from the token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/overview"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('role = student', () => pm.expect(pm.response.json().role).to.eql('student'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New student \u2192 /api/learning/classes \u2192 200, enrolled in nothing yet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('no courses yet', () => pm.expect(pm.response.json().length).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New student \u2192 /api/learning/courses \u2192 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{newUserToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/courses"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 \u00b7 Password reminder (user-service)",
+      "item": [
+        {
+          "name": "Request a reminder for student1 \u2192 202",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/users/password-reminder"
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usernameOrEmail\": \"student1\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 - Accepted', () => pm.response.to.have.status(202));",
+                  "console.log('Open http://localhost:8025 - the reset email is there.');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reminder for an account that does not exist \u2192 still 202",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/users/password-reminder"
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usernameOrEmail\": \"no-such-person\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 - same answer, so usernames cannot be guessed', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 \u00b7 Bearer token across services",
+      "item": [
+        {
+          "name": "user-service on its own rejects a call with no token \u2192 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/users/teachers"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 - so learning-service MUST forward a token to get names', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Student \u2192 /api/learning/classes: learning-service forwards the token to user-service",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('teacher names came from user-service', () => pm.expect(pm.response.headers.get('X-Teacher-Names-From')).to.eql('user-service'));",
+                  "pm.test('display name, not username', () => pm.expect(pm.response.json().find(c => c.id === 'ap-precalc').teacher).to.eql('Dr John Anderson'));",
+                  "console.log('Now run: docker compose logs learning-service | grep \"bearer token of\"');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same token, a different service (user-service) \u2192 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/users/teachers"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 - one login, accepted everywhere', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tampered token \u2192 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}x"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/classes"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 - signature check fails', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 \u00b7 Service discovery (Eureka)",
+      "item": [
+        {
+          "name": "Eureka knows LEARNING-SERVICE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8761/eureka/apps/LEARNING-SERVICE"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const inst = [].concat(pm.response.json().application.instance);",
+                  "pm.test('at least one instance UP', () => pm.expect(inst.filter(i => i.status === 'UP').length).to.be.above(0));",
+                  "console.log('learning-service instances:', inst.map(i => i.instanceId));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eureka knows USER-SERVICE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8761/eureka/apps/USER-SERVICE"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile label (config-service) through the gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayUrl}}/api/learning/whoami"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "teacherToken",
+      "value": ""
+    },
+    {
+      "key": "otherTeacherToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "newUserToken",
+      "value": ""
+    },
+    {
+      "key": "newUsername",
+      "value": ""
+    },
+    {
+      "key": "itemId",
+      "value": ""
+    },
+    {
+      "key": "percentBefore",
+      "value": ""
+    }
+  ]
+}

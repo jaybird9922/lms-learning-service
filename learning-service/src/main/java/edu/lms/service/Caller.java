@@ -1,10 +1,10 @@
 package edu.lms.service;
 
 /**
- * Who is calling. In the finished system this comes from the Keycloak JWT.
- * Until Keycloak is wired in, CallerResolver builds it from request headers.
+ * Who is calling, built by CallerResolver from the verified Keycloak JWT.
  *
- * @param authorization raw Authorization header (may be null), forwarded to other services
+ * @param authorization "Bearer <token>": the caller's own token, forwarded unchanged
+ *                      when learning-service calls another service (e.g. user-service)
  */
 public record Caller(String username, Role role, String authorization) {
 }

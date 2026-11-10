@@ -1,56 +1,53 @@
 package edu.lms.service;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
- * STAND-IN for Keycloak. Reads the caller from two headers:
+ * Phase 2: who is calling now comes ONLY from the verified Keycloak JWT.
  *
- *     X-User: student1        X-Role: student | teacher | admin
+ *   username  = preferred_username claim
+ *   role      = realm role (realm_access.roles), mapped to ROLE_* by KeycloakRoleConverter
+ *   authorization = "Bearer <the same token>", forwarded when this service calls another one
  *
- * If a header is missing, lms.auth.default-username / default-role are used. Those
- * are set in the dev profile only, so prod answers 401 unless both headers are sent.
- *
- * When Keycloak arrives, replace the body of resolve() with a read of the JWT
- * (preferred_username + the realm role) and nothing else in the service changes.
+ * The Phase 1 X-User / X-Role headers are ignored; sending them changes nothing.
+ * Nothing else in the service changed: it still receives a Caller.
  */
 @Component
 public class CallerResolver {
 
-    private final String defaultUsername;
-    private final String defaultRole;
-
-    public CallerResolver(@Value("${lms.auth.default-username:}") String defaultUsername,
-                          @Value("${lms.auth.default-role:}") String defaultRole) {
-        this.defaultUsername = defaultUsername;
-        this.defaultRole = defaultRole;
-    }
-
     public Caller resolve(HttpServletRequest request) {
-        String username = firstNonBlank(request.getHeader("X-User"), defaultUsername);
-        String rawRole = firstNonBlank(request.getHeader("X-Role"), defaultRole);
-        if (username == null || rawRole == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Send X-User and X-Role headers (stand-in for Keycloak)");
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (!(auth instanceof JwtAuthenticationToken jwt)) {
+            // SecurityConfig already rejects these with 401; this is a safety net.
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bearer token required");
         }
-        Role role = Role.parseOrNull(rawRole);
-        if (role == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "X-Role must be student, teacher or admin");
-        }
-        return new Caller(username.trim(), role, request.getHeader("Authorization"));
-    }
+        Set<String> roles = jwt.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
 
-    private static String firstNonBlank(String a, String b) {
-        if (a != null && !a.isBlank()) {
-            return a;
+        // A user with several roles gets the strongest one.
+        Role role;
+        if (roles.contains("ROLE_ADMIN")) {
+            role = Role.ADMIN;
+        } else if (roles.contains("ROLE_TEACHER")) {
+            role = Role.TEACHER;
+        } else if (roles.contains("ROLE_STUDENT")) {
+            role = Role.STUDENT;
+        } else {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Token has no LearningHub role");
         }
-        if (b != null && !b.isBlank()) {
-            return b;
-        }
-        return null;
+
+        String username = jwt.getToken().getClaimAsString("preferred_username");
+        return new Caller(username, role, "Bearer " + jwt.getToken().getTokenValue());
     }
 }

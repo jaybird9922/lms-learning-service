@@ -7,6 +7,7 @@ import edu.lms.service.LearningDtos.MarkResult;
 import edu.lms.service.LearningDtos.Overview;
 import edu.lms.service.LearningDtos.PlanResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 /**
  * learning-service: the four endpoints from service.html, admin CRUD on /courses (Phase 1), and /whoami
@@ -34,16 +36,22 @@ public class LearningController {
 
     private final LearningService service;
     private final CallerResolver callers;
+    private final TeacherDirectoryClient teachers;
 
-    public LearningController(LearningService service, CallerResolver callers) {
+    public LearningController(LearningService service, CallerResolver callers, TeacherDirectoryClient teachers) {
         this.service = service;
         this.callers = callers;
+        this.teachers = teachers;
     }
 
-    /** Courses (role-aware). */
+    /** Courses (role-aware). Teacher names come from user-service (bearer token forwarded). */
     @GetMapping("/classes")
-    public List<CourseRow> classes(HttpServletRequest request) {
-        return service.classes(callers.resolve(request));
+    public List<CourseRow> classes(HttpServletRequest request, HttpServletResponse response) {
+        Caller caller = callers.resolve(request);
+        List<CourseRow> rows = service.classes(caller);
+        Map<String, String> names = teachers.teacherNames(caller);
+        markSource(response, names);
+        return rows.stream().map(r -> withTeacher(r, names)).toList();
     }
 
     /** Learning overview (role-aware stat tiles). */
@@ -54,8 +62,29 @@ public class LearningController {
 
     /** Lesson plan of a course. 404 unknown course, 403 not enrolled / not your course. */
     @GetMapping("/plan/{courseId}")
-    public PlanResponse plan(@PathVariable String courseId, HttpServletRequest request) {
-        return service.plan(courseId, callers.resolve(request));
+    public PlanResponse plan(@PathVariable String courseId, HttpServletRequest request, HttpServletResponse response) {
+        Caller caller = callers.resolve(request);
+        PlanResponse p = service.plan(courseId, caller);
+        Map<String, String> names = teachers.teacherNames(caller);
+        markSource(response, names);
+        String teacher = names.getOrDefault(p.teacherUsername(), p.teacher());
+        return new PlanResponse(p.id(), p.name(), p.gradeLevel(), teacher, p.teacherUsername(), p.color(),
+                p.classes(), p.classesCompleted(), p.classesRemaining(), p.percent(), p.status(),
+                p.nextClass(), p.canMark(), p.term(), p.items());
+    }
+
+    // ---- bearer-token demo helpers ----
+
+    /** Response header shows where the teacher names came from: user-service, or the local fallback. */
+    private static void markSource(HttpServletResponse response, Map<String, String> names) {
+        response.setHeader("X-Teacher-Names-From", names.isEmpty() ? "learningdb (user-service unavailable)" : "user-service");
+    }
+
+    private static CourseRow withTeacher(CourseRow r, Map<String, String> names) {
+        String teacher = names.getOrDefault(r.teacherUsername(), r.teacher());
+        return new CourseRow(r.id(), r.name(), r.gradeLevel(), teacher, r.teacherUsername(), r.color(),
+                r.classes(), r.classesCompleted(), r.classesRemaining(), r.percent(), r.status(),
+                r.nextClass(), r.canMark());
     }
 
     /** Mark a class complete / not complete. Teacher (own course) or admin. Body: {"completed": true|false}. */
