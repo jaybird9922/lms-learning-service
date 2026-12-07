@@ -21,7 +21,7 @@ public class OpenApiConfig {
     public OpenAPI learninghubOpenApi() {
         return new OpenAPI()
                 .info(new Info().title("LearningHub · Learning Service").version("v1")
-                        .description("**STUB BUILD — every endpoint of this service returns 501 Not Implemented until Jay Bruhn Schraml implements it, except, for the admin role only, the worked example GET /api/learning/classes; the contract below is what to build.** Role-aware learning overview and courses with the term lesson plan per subject (teachers mark classes complete).\n\n"
+                        .description("Role-aware learning overview and courses with the term lesson plan per subject (teachers mark classes complete).\n\n"
                                 + "Click **Authorize**, enter a username and password and Swagger fetches the Keycloak token itself (password flow, client learninghub-frontend); "
                                 + "Tokens last 30 minutes: when calls start returning 401, click Authorize → Logout → Authorize again. Demo users: admin1/admin123, teacher1/teacher123, student1/student123."))
                 .servers(List.of(new Server().url("/").description("through the gateway")))
