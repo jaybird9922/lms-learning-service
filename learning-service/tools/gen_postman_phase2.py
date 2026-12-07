@@ -11,7 +11,9 @@ TOKEN_URL = GW + "/auth/realms/learninghub/protocol/openid-connect/token"
 
 
 def url(raw):
-    return {"raw": raw}
+    # Postman v11 imports a bare {"raw": ...} object as an EMPTY url, so give the full form.
+    # The string form below is accepted by every Postman version.
+    return raw
 
 
 def tests(*lines):

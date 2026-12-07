@@ -13,9 +13,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            },
+            "url": "{{gatewayUrl}}/api/learning/classes",
             "auth": {
               "type": "noauth"
             }
@@ -37,9 +35,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/overview"
-            },
+            "url": "{{gatewayUrl}}/api/learning/overview",
             "auth": {
               "type": "noauth"
             }
@@ -70,9 +66,7 @@
                 "value": "admin"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            },
+            "url": "{{gatewayUrl}}/api/learning/classes",
             "auth": {
               "type": "noauth"
             }
@@ -145,9 +139,7 @@
                 }
               ]
             },
-            "url": {
-              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
-            }
+            "url": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
           }
         },
         {
@@ -201,9 +193,7 @@
                 }
               ]
             },
-            "url": {
-              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
-            }
+            "url": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
           }
         },
         {
@@ -257,9 +247,7 @@
                 }
               ]
             },
-            "url": {
-              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
-            }
+            "url": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
           }
         },
         {
@@ -313,9 +301,7 @@
                 }
               ]
             },
-            "url": {
-              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
-            }
+            "url": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
           }
         },
         {
@@ -364,9 +350,7 @@
                 }
               ]
             },
-            "url": {
-              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
-            }
+            "url": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
           }
         }
       ]
@@ -384,9 +368,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/overview"
-            }
+            "url": "{{gatewayUrl}}/api/learning/overview"
           },
           "event": [
             {
@@ -411,9 +393,7 @@
                 "value": "Bearer {{teacherToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/overview"
-            }
+            "url": "{{gatewayUrl}}/api/learning/overview"
           },
           "event": [
             {
@@ -438,9 +418,7 @@
                 "value": "Bearer {{adminToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/overview"
-            }
+            "url": "{{gatewayUrl}}/api/learning/overview"
           },
           "event": [
             {
@@ -465,9 +443,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            }
+            "url": "{{gatewayUrl}}/api/learning/classes"
           },
           "event": [
             {
@@ -494,9 +470,7 @@
                 "value": "Bearer {{teacherToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            }
+            "url": "{{gatewayUrl}}/api/learning/classes"
           },
           "event": [
             {
@@ -521,9 +495,7 @@
                 "value": "Bearer {{adminToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            }
+            "url": "{{gatewayUrl}}/api/learning/classes"
           },
           "event": [
             {
@@ -548,9 +520,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
-            }
+            "url": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
           },
           "event": [
             {
@@ -575,9 +545,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/ap-calc-bc"
-            }
+            "url": "{{gatewayUrl}}/api/learning/plan/ap-calc-bc"
           },
           "event": [
             {
@@ -601,9 +569,7 @@
                 "value": "Bearer {{otherTeacherToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
-            }
+            "url": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
           },
           "event": [
             {
@@ -627,9 +593,7 @@
                 "value": "Bearer {{teacherToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
-            }
+            "url": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
           },
           "event": [
             {
@@ -662,9 +626,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
-            },
+            "url": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"completed\": true\n}"
@@ -696,9 +658,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
-            },
+            "url": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"completed\": true\n}"
@@ -730,9 +690,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
-            },
+            "url": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"completed\": true\n}"
@@ -763,9 +721,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
-            }
+            "url": "{{gatewayUrl}}/api/learning/plan/ap-precalc"
           },
           "event": [
             {
@@ -795,9 +751,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}"
-            },
+            "url": "{{gatewayUrl}}/api/learning/plan/items/{{itemId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"completed\": false\n}"
@@ -825,9 +779,7 @@
                 "value": "Bearer {{adminToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/courses"
-            }
+            "url": "{{gatewayUrl}}/api/learning/courses"
           },
           "event": [
             {
@@ -851,9 +803,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/courses"
-            }
+            "url": "{{gatewayUrl}}/api/learning/courses"
           },
           "event": [
             {
@@ -882,9 +832,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/users/register"
-            },
+            "url": "{{gatewayUrl}}/api/users/register",
             "auth": {
               "type": "noauth"
             },
@@ -927,9 +875,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/users/register"
-            },
+            "url": "{{gatewayUrl}}/api/users/register",
             "auth": {
               "type": "noauth"
             },
@@ -1001,9 +947,7 @@
                 }
               ]
             },
-            "url": {
-              "raw": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
-            }
+            "url": "{{gatewayUrl}}/auth/realms/learninghub/protocol/openid-connect/token"
           }
         },
         {
@@ -1016,9 +960,7 @@
                 "value": "Bearer {{newUserToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/overview"
-            }
+            "url": "{{gatewayUrl}}/api/learning/overview"
           },
           "event": [
             {
@@ -1043,9 +985,7 @@
                 "value": "Bearer {{newUserToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            }
+            "url": "{{gatewayUrl}}/api/learning/classes"
           },
           "event": [
             {
@@ -1070,9 +1010,7 @@
                 "value": "Bearer {{newUserToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/courses"
-            }
+            "url": "{{gatewayUrl}}/api/learning/courses"
           },
           "event": [
             {
@@ -1101,9 +1039,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/users/password-reminder"
-            },
+            "url": "{{gatewayUrl}}/api/users/password-reminder",
             "auth": {
               "type": "noauth"
             },
@@ -1135,9 +1071,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/users/password-reminder"
-            },
+            "url": "{{gatewayUrl}}/api/users/password-reminder",
             "auth": {
               "type": "noauth"
             },
@@ -1168,9 +1102,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/users/teachers"
-            },
+            "url": "{{gatewayUrl}}/api/users/teachers",
             "auth": {
               "type": "noauth"
             }
@@ -1197,9 +1129,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            }
+            "url": "{{gatewayUrl}}/api/learning/classes"
           },
           "event": [
             {
@@ -1226,9 +1156,7 @@
                 "value": "Bearer {{studentToken}}"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/users/teachers"
-            }
+            "url": "{{gatewayUrl}}/api/users/teachers"
           },
           "event": [
             {
@@ -1252,9 +1180,7 @@
                 "value": "Bearer {{studentToken}}x"
               }
             ],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/classes"
-            },
+            "url": "{{gatewayUrl}}/api/learning/classes",
             "auth": {
               "type": "noauth"
             }
@@ -1286,9 +1212,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "http://localhost:8761/eureka/apps/LEARNING-SERVICE"
-            },
+            "url": "http://localhost:8761/eureka/apps/LEARNING-SERVICE",
             "auth": {
               "type": "noauth"
             }
@@ -1318,9 +1242,7 @@
                 "value": "application/json"
               }
             ],
-            "url": {
-              "raw": "http://localhost:8761/eureka/apps/USER-SERVICE"
-            },
+            "url": "http://localhost:8761/eureka/apps/USER-SERVICE",
             "auth": {
               "type": "noauth"
             }
@@ -1342,9 +1264,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{gatewayUrl}}/api/learning/whoami"
-            },
+            "url": "{{gatewayUrl}}/api/learning/whoami",
             "auth": {
               "type": "noauth"
             }
