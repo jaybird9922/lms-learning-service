@@ -29,6 +29,14 @@ management:
     web:
       exposure:
         include: health,info
+  # Phase 3: tracing. Every request (and every call to another service) becomes a span;
+  # spans go to Zipkin. docker-compose sets ZIPKIN_URL=http://zipkin:9411.
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
 
 eureka:
   client:
