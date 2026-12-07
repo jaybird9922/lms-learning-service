@@ -1392,7 +1392,8 @@
                   "variable": [
                     {
                       "key": "id",
-                      "value": "1"
+                      "value": "1002",
+                      "description": "ap-calc-winter, class #2 (2026-12-07). Send as janderson (teacher) → 200; student1 → 403."
                     }
                   ]
                 },
@@ -1428,11 +1429,12 @@
                   "variable": [
                     {
                       "key": "courseId",
-                      "value": "string"
+                      "value": "ap-calc-winter",
+                      "description": "A current-term (Winter, q2-2026) course; janderson teaches it and student1 is enrolled."
                     }
                   ]
                 },
-                "description": "Every scheduled class of the course in the current term with number, date, unit, topic and completion; counts, percent and the next class. Student: enrolled courses only; teacher: own courses; admin: all (403 otherwise). Example id: ap-precalc."
+                "description": "Every scheduled class of the course in the current term with number, date, unit, topic and completion; counts, percent and the next class. Student: enrolled courses only; teacher: own courses; admin: all (403 otherwise). Example id: ap-calc-winter."
               },
               "response": []
             }
