@@ -8,6 +8,27 @@ spring:
     gateway:
       server:
         webflux:
+          # ---- Resilience ---------------------------------------------------
+          # Fail fast instead of hanging: a stopped instance's address no longer
+          # answers, and without a connect timeout each request waited ~30 s.
+          httpclient:
+            connect-timeout: 1000        # ms
+            response-timeout: 10s
+          # A GET that fails (connection refused/timed out, or a 5xx) is tried
+          # again; the lb:// route picks the next instance, so a dead instance
+          # costs a retry instead of an error. Only GET: retrying a PUT is unsafe.
+          default-filters:
+            - name: Retry
+              args:
+                retries: 2
+                methods: GET
+                series: SERVER_ERROR
+                exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
           routes:
             # ---- Keycloak -------------------------------------------------
             # Keycloak runs with a /auth context path, so the prefix is kept.
@@ -42,9 +63,16 @@ spring:
                 allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
                 allowedHeaders: "*"
                 allowCredentials: true
+    # Re-read the instance list every 5 s (default 35 s), so a stopped instance
+    # stops getting traffic within seconds of leaving Eureka.
+    loadbalancer:
+      cache:
+        ttl: 5s
 
 eureka:
   client:
+    # Fetch the registry from Eureka every 5 s (default 30 s).
+    registry-fetch-interval-seconds: 5
     service-url:
       defaultZone: ${EUREKA_URL:http://discovery-service:8761/eureka}
   instance:
