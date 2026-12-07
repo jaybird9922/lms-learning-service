@@ -193,16 +193,48 @@ can answer any request.
 
 ### Results
 
-| Same load: `-Dusers=____` | 1 instance | 3 instances |
-|---|---|---|
-| Requests | | |
-| Failed | | |
-| Throughput (req/s) | | |
-| Mean response | | |
-| 95th percentile | | |
-| Assertions | | |
+Measured 2026-12-07 on one laptop (Docker Desktop, Windows), `-Dusers=200 -Dduration=60`:
+1,410 virtual students, 43,710 requests per run.
 
-*(Fill in from the two Gatling reports.)*
+**Scalability**
+
+| | 1 instance (3 runs) | 3 instances |
+|---|---|---|
+| Requests | 43,710 | 43,710 |
+| Failed | 0 | 0 |
+| Throughput | 441.5 req/s | 441.5 req/s |
+| Mean response | 15–17 ms | 17 ms |
+| 95th percentile | 19–34 ms | 26 ms |
+| Assertions | pass | pass |
+
+Throughput is identical by design: the test injects users at a fixed rate, so it measures how
+the system copes with that load, not its maximum. At this load one instance already answers in
+milliseconds, so three instances do not make it faster on a single laptop (all containers share
+its CPU); they add capacity and redundancy, which the next test uses.
+
+**Resilience: 3 instances, `learning-service-2` stopped ~20 s into the run**
+
+| | Before the gateway fix | After the gateway fix |
+|---|---|---|
+| Failed | **1,167 (2.67%)**, all HTTP 500 | **31 (0.07%)**, all HTTP 500 |
+| Errors for how long | ~75 s after the stop | ~5–10 s after the stop, then none |
+| Slowest request | 30,162 ms | 3,163 ms |
+| Mean / p95 | 679 ms / 383 ms | 21 ms / 27 ms |
+| Assertions | **fail** (failures > 1%, mean > 500 ms) | pass |
+
+The first resilience run found a real problem: the gateway kept routing about a third of the
+traffic to the stopped instance (its instance list was cached for 30–35 s) and each of those
+requests hung ~30 s (no connect timeout) before returning 500. The fix, in
+`gateway-service/src/main/resources/application.yml`:
+
+- connect timeout 1 s, response timeout 10 s (fail fast instead of hanging)
+- a `Retry` filter for GET: 2 retries on connection errors or 5xx; the `lb://` route picks
+  another instance on each retry
+- instance list refreshed every 5 s (`spring.cloud.loadbalancer.cache.ttl`,
+  `eureka.client.registry-fetch-interval-seconds`)
+
+The 31 remaining failures all happen in the few seconds before the gateway's next refresh, when
+a request and both of its retries happen to land on the stopped instance.
 
 ---
 
@@ -246,5 +278,5 @@ Every request targets `http://localhost:8080` (except the Eureka checks on 8761)
   enrollment-service (Renae) is not in this repo. `ENROLLMENT_MODE=rest` switches to the real
   call, which already forwards the bearer token.
 - Courses are still stored in learningdb; in the team design they move to enrollment-service.
-- No circuit breaker on the gateway; resilience here comes from stateless scaling, timeouts and the fallback.
+- No circuit breaker on the gateway; resilience comes from stateless scaling, gateway timeouts and GET retries, faster instance refresh and the user-service fallback. A few requests can still fail in the seconds right after an instance dies.
 - Client secrets and demo passwords are in `docker-compose.yml` / the realm file: fine for a local demo only.

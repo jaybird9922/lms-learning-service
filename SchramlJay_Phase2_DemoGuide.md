@@ -114,8 +114,8 @@ The log line for slide 7:
 36. **What exactly does the test do?** Virtual students log in once, then each hits /overview, /classes and /plan 10 times, through the gateway.
 37. **Why log in only once per user?** That's what real users do, and it shows tokens are reused without calling Keycloak.
 38. **What are the pass criteria?** Under 1% failed requests, p95 under 1500 ms, mean under 500 ms. The run fails otherwise.
-39. **What did scaling change?** [Your numbers: failures and p95 with 1 vs 3 instances.]
-40. **How did you show resilience?** Stopped one instance mid-run. [Result.] Stateless instances + Eureka removing the dead one.
+39. **What did scaling change?** At 200 users, nothing measurable: 0 failures either way, p95 19–34 ms on 1 instance vs 26 ms on 3. One instance already handles this load, and on one laptop all instances share the same CPU. What 3 instances buy is redundancy: the resilience run only works because two others are left.
+40. **How did you show resilience?** Stopped one of 3 instances 20 s into the run. The first time it failed: 1,167 errors (2.7%), requests hanging 30 s, because the gateway kept routing to the dead instance. After adding a 1 s connect timeout, GET retries and a 5 s instance refresh to the gateway: 31 errors (0.07%), all within ~5–10 s of the stop, and the run passed.
 41. **Why isn't it a straight line (3× instances ≠ 3× throughput)?** Everything runs on one laptop sharing CPU, and Postgres and user-service are shared.
 42. **Does your test also load user-service?** Yes: /classes and /plan each call it, so the whole chain is under load.
 
@@ -125,5 +125,5 @@ The log line for slide 7:
 44. **Why not Sanjay's full stack?** [If asked] It's the team's integration build; my repo shows my service end to end the same way David's shows his.
 45. **Where does enrollment come from?** Still a stub list (Phase 1); enrollment-service is Renae's. `ENROLLMENT_MODE=rest` switches to the real call, which already forwards the token.
 46. **What's next / known gaps?** Real enrollment-service, courses moving to enrollment-service per the team design, a circuit breaker (Resilience4j), secrets out of the compose file.
-47. **What was hardest?** [Your answer: e.g. getting the issuer to match, or the role converter returning 403s silently.]
+47. **What was hardest?** The resilience test: it passed on paper until I actually killed an instance and saw 30-second hangs. Tracing it to the gateway's cached instance list and missing timeouts, and fixing it, took the most thought.
 48. **What changed in your code since Phase 1?** The business logic didn't. `CallerResolver` now reads the JWT; new `SecurityConfig`, `KeycloakRoleConverter`, `HttpClientConfig`, `TeacherDirectoryClient`; controller uses teacher names from user-service.
