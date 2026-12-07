@@ -68,14 +68,18 @@ public class LearningHubSimulation extends Simulation {
                 .pause(Duration.ofMillis(200), Duration.ofMillis(800));
     }
 
-    private final ScenarioBuilder student = scenario("Student: schedule and payments")
+    private final ScenarioBuilder student = scenario("Student: schedule, payments and learning")
             .feed(students)
             .exec(login("student123"))
             .during(Duration.ofSeconds(durationSeconds)).on(
                     get("GET /api/schedule/week", "/api/schedule/week")
                     .exec(get("GET /api/schedule/today", "/api/schedule/today"))
                     .exec(get("GET /api/payments/summary", "/api/payments/summary"))
-                    .exec(get("GET /api/payments/upcoming", "/api/payments/upcoming")));
+                    .exec(get("GET /api/payments/upcoming", "/api/payments/upcoming"))
+                    // learning-service (Jay): each call fans out to enrollment- and schedule-service,
+                    // so one Zipkin trace shows gateway -> learning -> enrollment + schedule
+                    .exec(get("GET /api/learning/overview", "/api/learning/overview"))
+                    .exec(get("GET /api/learning/classes", "/api/learning/classes")));
 
     private final ScenarioBuilder admin = scenario("Admin: whole school")
             .exec(session -> session.set("username", "admin1"))
@@ -83,7 +87,8 @@ public class LearningHubSimulation extends Simulation {
             .during(Duration.ofSeconds(durationSeconds)).on(
                     get("GET /api/schedule/week (admin)", "/api/schedule/week")
                     .exec(get("GET /api/schedule/sessions", "/api/schedule/sessions"))
-                    .exec(get("GET /api/payments/invoices", "/api/payments/invoices")));
+                    .exec(get("GET /api/payments/invoices", "/api/payments/invoices"))
+                    .exec(get("GET /api/learning/classes (admin)", "/api/learning/classes")));
 
     {
         int admins = Math.max(1, users / 10);
