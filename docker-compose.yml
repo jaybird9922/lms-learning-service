@@ -44,6 +44,10 @@ services:
       - "9411:9411"
     environment:
       JAVA_OPTS: -Xms64m -Xmx256m
+      # In-memory storage keeps up to 500,000 spans by default, far more than fits in 256 MB: a couple of
+      # stress-test runs (~6,000 requests, several spans each) filled the heap and Zipkin stopped answering.
+      # Keep the newest 50,000 spans instead (oldest traces are dropped), which still holds several runs.
+      MEM_MAX_SPANS: "50000"
     networks:
       - lh-internal
 
