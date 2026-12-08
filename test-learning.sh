@@ -94,6 +94,12 @@ call PUT /api/learning/plan/items/1002 "$TEACHER" '{"completed":false}'
 check "janderson undo -> 200" "$CODE" 200
 echo
 
+echo "Consumers of learning-service"
+call GET /api/dashboard/analytics "$STUDENT"
+check "student1 dashboard analytics -> 200" "$CODE" 200
+has   "dashboard shows learning progress for Winter Calculus Lab" "$BODY" '"name":"Winter Calculus Lab"'
+echo
+
 echo "Tracing (Zipkin)"
 SERVICES=$(curl -s --max-time 10 "$ZIPKIN/api/v2/services")
 has "Zipkin knows learning-service" "$SERVICES" 'learning-service'
