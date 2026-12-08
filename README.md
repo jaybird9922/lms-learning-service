@@ -77,7 +77,7 @@ Keycloak clients: `learninghub-frontend` (public, password flow, used by the SPA
 | user-service | David Coulter | `GET /api/users/profile` — Profile page | 501 Not Implemented |
 | schedule-service | Victoria Achom | **Every endpoint, every role**: `/terms` (+ CRUD), `/week`, `/term`, `/today`, `/month` (optional `?date=` on `/today` and `/week`), `/sessions` (+ CRUD, `/by-course/{id}` upsert/delete; classes are exactly 1 h) | — |
 | enrollment-service | Renae Nicole Weiss | `GET /api/enrollment/my-classes` — My Classes page and the Schedule page's class list, role-aware; also the course list behind the Learning and Assessments examples | 501 Not Implemented |
-| learning-service | Jay Bruhn Schraml | `GET /api/learning/classes` — Learning page | 501 Not Implemented |
+| learning-service | Jay Bruhn Schraml | **Every endpoint, every role**: `/overview`, `/classes`, `/plan/{courseId}` (student: enrolled courses, teacher: own courses, admin: all) and `PUT /plan/items/{id}` (the course's teacher marks a class complete; sends a JMS lesson-progress message) | — |
 | assessment-service | Sai Sudha Piratla | `GET /api/assessment/summary` — Assessments page, stat tiles | 501 Not Implemented |
 | payment-service | Victoria Achom | **Every endpoint, student and admin**: `/summary`, `/upcoming`, `/history`, `/methods` (+ CRUD), `/billing` (+ PUT/DELETE), `/pay`, `/invoices` (+ admin CRUD), `/invoices/{id}/details`; a student's term invoice is raised from their enrolments on first visit | — |
 
