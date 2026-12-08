@@ -41,6 +41,22 @@ login() {
 echo "learning-service — functional test against $GW"
 echo
 
+# After a fresh ./start.sh a service can be registered in Eureka while the gateway still answers 503
+# for it (the gateway refreshes its list every ~30 s) and its own calls to enrollment-/schedule-service
+# can still fail. Wait until learning-service really answers before testing (up to ~3 minutes).
+printf 'Waiting for learning-service through the gateway'
+READY=false
+for i in $(seq 1 36); do
+  T=$(login student1 student123)
+  if [ -n "$T" ]; then
+    call GET /api/learning/classes "$T"
+    if [ "$CODE" = "200" ] && printf '%s' "$BODY" | grep -q '"id":"ap-calc-winter"'; then READY=true; break; fi
+  fi
+  printf '.'; sleep 5
+done
+if $READY; then echo " ready"; else echo " still not ready after 3 minutes (last answer: ${CODE:-none}); testing anyway"; fi
+echo
+
 echo "Authentication"
 call GET /api/learning/classes ""
 check "no token -> 401" "$CODE" 401
@@ -99,13 +115,15 @@ call PUT /api/learning/plan/items/1002 "$TEACHER" '{"completed":false}'
 check "janderson undo -> 200" "$CODE" 200
 echo
 
-echo "JMS (Artemis): marking a class sends a lesson-progress message, the listener receives it"
-sleep 3   # the listener runs on its own thread, after the HTTP response
-JMSLOG=$(docker compose logs learning-service 2>/dev/null | grep "learninghub.learning.lesson-progress")
-has "message SENT to learninghub.learning.lesson-progress"     "$JMSLOG" 'JMS sent to learninghub.learning.lesson-progress: ap-calc-winter class #2'
-has "message RECEIVED from learninghub.learning.lesson-progress" "$JMSLOG" 'JMS received from learninghub.learning.lesson-progress: ap-calc-winter'
-if printf '%s' "$JMSLOG" | grep -q 'JMS send to .* failed'; then bad "a JMS send failed (is artemis up?)"; else ok "no failed JMS sends"; fi
-echo
+if ! $REMOTE; then
+  echo "JMS (Artemis): marking a class sends a lesson-progress message, the listener receives it"
+  sleep 3   # the listener runs on its own thread, after the HTTP response
+  JMSLOG=$(docker compose logs learning-service 2>/dev/null | grep "learninghub.learning.lesson-progress")
+  has "message SENT to learninghub.learning.lesson-progress"     "$JMSLOG" 'JMS sent to learninghub.learning.lesson-progress: ap-calc-winter class #2'
+  has "message RECEIVED from learninghub.learning.lesson-progress" "$JMSLOG" 'JMS received from learninghub.learning.lesson-progress: ap-calc-winter'
+  if printf '%s' "$JMSLOG" | grep -q 'JMS send to .* failed'; then bad "a JMS send failed (is artemis up?)"; else ok "no failed JMS sends"; fi
+  echo
+fi
 
 echo "Consumers of learning-service"
 call GET /api/dashboard/analytics "$STUDENT"
@@ -131,7 +149,11 @@ echo
 
 echo "Startup"
 LOGS=$(docker compose logs learning-service 2>/dev/null)
-has "Winter migration applied (V3)" "$LOGS" 'winter seed'
+if printf '%s' "$LOGS" | grep -qE 'to version "3 - winter seed"|version of schema "public": 3'; then
+  ok "Winter migration (V3) applied (now or on an earlier start)"
+else
+  bad "Winter migration (V3) not applied (docker compose logs learning-service | grep -i flyway)"
+fi
 if printf '%s' "$LOGS" | grep -q ' ERROR '; then bad "learning-service log has ERROR lines (docker compose logs learning-service | grep ERROR)"; else ok "no ERROR lines in learning-service log"; fi
 echo
 
