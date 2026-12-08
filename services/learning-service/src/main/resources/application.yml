@@ -23,6 +23,12 @@ spring:
           # host-run default; docker-compose overrides via
           # SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
           jwk-set-uri: http://localhost:8180/auth/realms/learninghub/protocol/openid-connect/certs
+  # Phase 3 (JMS): Apache ActiveMQ Artemis broker; docker-compose sets ARTEMIS_URL=tcp://artemis:61616
+  artemis:
+    mode: native
+    broker-url: ${ARTEMIS_URL:tcp://localhost:61616}
+    user: ${ARTEMIS_USER:artemis}
+    password: ${ARTEMIS_PASSWORD:artemis}
 
 management:
   endpoints:

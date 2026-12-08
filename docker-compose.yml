@@ -168,9 +168,12 @@ services:
     environment:
       <<: *service-env
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/learningdb
+      # Phase 3 (JMS): lesson-progress messages (see learning-service .../messaging)
+      ARTEMIS_URL: tcp://artemis:61616
     depends_on:
       - postgres
       - keycloak
+      - artemis
     networks:
       - lh-internal
 

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Functional test of learning-service (Jay Schraml) on a running LearningHub stack, end to end
 # through the gateway: Keycloak logins for every role, all four endpoints, the 401/403 rules,
-# marking a class complete (and undoing it), the Winter-term data, and the Zipkin traces.
+# marking a class complete (and undoing it), the JMS message it sends, the Winter-term data,
+# and the Zipkin traces.
 # Needs only curl and grep (works in Git Bash). Exit code 0 only if every check passes.
 #
 #   ./test-learning.sh            (run ./start.sh first and wait until ./test.sh passes)
@@ -96,6 +97,14 @@ ITEM=$(printf '%s' "$BODY" | grep -o '"id":1002,[^}]*')
 has   "student1 sees item 1002 completed" "$ITEM" '"completed":true'
 call PUT /api/learning/plan/items/1002 "$TEACHER" '{"completed":false}'
 check "janderson undo -> 200" "$CODE" 200
+echo
+
+echo "JMS (Artemis): marking a class sends a lesson-progress message, the listener receives it"
+sleep 3   # the listener runs on its own thread, after the HTTP response
+JMSLOG=$(docker compose logs learning-service 2>/dev/null | grep "learninghub.learning.lesson-progress")
+has "message SENT to learninghub.learning.lesson-progress"     "$JMSLOG" 'JMS sent to learninghub.learning.lesson-progress: ap-calc-winter class #2'
+has "message RECEIVED from learninghub.learning.lesson-progress" "$JMSLOG" 'JMS received from learninghub.learning.lesson-progress: ap-calc-winter'
+if printf '%s' "$JMSLOG" | grep -q 'JMS send to .* failed'; then bad "a JMS send failed (is artemis up?)"; else ok "no failed JMS sends"; fi
 echo
 
 echo "Consumers of learning-service"

@@ -16,6 +16,8 @@ import com.learninghub.learning.common.Catalog;
 import com.learninghub.learning.common.Catalog.Course;
 import com.learninghub.learning.common.NotFoundException;
 import com.learninghub.learning.domain.LessonPlanItem;
+import com.learninghub.learning.messaging.LessonEventPublisher;
+import com.learninghub.learning.messaging.LessonProgressEvent;
 import com.learninghub.learning.repo.LessonPlanItemRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,9 +42,11 @@ public class LessonPlanController {
     private final LessonPlanItemRepository items;
     private final Catalog catalog;
     private final LearningController learning;
+    private final LessonEventPublisher events;
 
-    public LessonPlanController(LessonPlanItemRepository items, Catalog catalog, LearningController learning) {
-        this.items = items; this.catalog = catalog; this.learning = learning;
+    public LessonPlanController(LessonPlanItemRepository items, Catalog catalog, LearningController learning,
+                                LessonEventPublisher events) {
+        this.items = items; this.catalog = catalog; this.learning = learning; this.events = events;
     }
 
     @Operation(summary = "Lesson plan of a course", description = "Every scheduled class of the course in the current term with number, date, unit, topic and completion; counts, percent and the next class. Student: enrolled courses only; teacher: own courses; admin: all (403 otherwise). Example id: ap-precalc.")
@@ -78,7 +82,12 @@ public class LessonPlanController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("item", learning.itemJson(it, LocalDate.now()));
         out.put("courseId", c.id()); out.put("coursePercent", LearningController.percentOf(all)); out.put("courseStatus", LearningController.statusOf(all));
-        out.put("completed", all.stream().filter(LessonPlanItem::isCompleted).count()); out.put("total", all.size());
+        long done = all.stream().filter(LessonPlanItem::isCompleted).count();
+        out.put("completed", done); out.put("total", all.size());
+        // Phase 3 (JMS): tell listeners about the change; never fails the request (see LessonEventPublisher)
+        events.publish(new LessonProgressEvent(it.getId(), c.id(), c.name(), it.getClassNumber(),
+                it.getClassDate().toString(), it.getTopic(), completed, CurrentUser.username(),
+                LearningController.percentOf(all), done, all.size(), LocalDateTime.now().toString()));
         return out;
     }
 }

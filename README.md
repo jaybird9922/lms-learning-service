@@ -116,6 +116,16 @@ registry as in `schedule-service/.../common/ClientConfig.java`.
 services can listen to the same queue. The trace continues through the message, so Zipkin shows the
 send and the receive under the `/pay` trace.
 
+**learning-service (Jay).** Traced the same way: one Zipkin trace shows gateway → learning-service →
+enrollment-service (`/my-classes`) and schedule-service (`/terms`). JMS: when a teacher marks a class
+complete or not complete (`PUT /api/learning/plan/items/{id}`), learning-service puts a
+`LessonProgressEvent` (JSON) on the Artemis queue `learninghub.learning.lesson-progress` after the change is
+saved; a `@JmsListener` takes it off the queue and acknowledges it in the log (where a notification to the
+course's students would go). A broker outage never fails the request. To see it: mark a class as `janderson`,
+then `docker compose logs learning-service | grep lesson-progress`, or open the queue in the Artemis console.
+Tests: `./test-learning.sh` (every learning endpoint and role, JMS, Zipkin) and `./smoke-all.sh`
+(read-only sweep of every GET endpoint of every service as admin, teacher and student).
+
 **Stress test (Gatling) to fill Zipkin.** With the stack running:
 
 ```bash
