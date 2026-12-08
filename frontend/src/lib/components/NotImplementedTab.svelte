@@ -64,12 +64,10 @@
       { method: 'POST', path: '/api/assessment/{id}/start', implemented: false },
       { method: 'POST', path: '/api/assessment/{id}/submit', implemented: false },
     ] },
-    { owner: 'Jay Bruhn Schraml', service: 'learning-service', endpoints: [
-      { method: 'GET', path: '/api/learning/classes', implemented: true, note: 'admin only' },
-      { method: 'GET', path: '/api/learning/overview', implemented: false },
-      { method: 'PUT', path: '/api/learning/plan/items/{id}', implemented: false },
-      { method: 'GET', path: '/api/learning/plan/{courseId}', implemented: false },
-    ] },
+    { owner: 'Jay Bruhn Schraml', service: 'learning-service', endpoints: eps(
+      'GET /api/learning/classes', 'GET /api/learning/overview',
+      'PUT /api/learning/plan/items/{id}', 'GET /api/learning/plan/{courseId}',
+    ) },
   ]
 
   const firstName = (name) => name.split(' ')[0]
