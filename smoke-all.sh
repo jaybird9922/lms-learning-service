@@ -11,10 +11,11 @@
 # Exit code 0 when there is no FAIL. Run after ./start.sh and ./test.sh, e.g. after merging main.
 #   ./smoke-all.sh          summary per service + every non-OK line
 #   ./smoke-all.sh -v       also list every OK call
+#   GATEWAY_URL=https://academy.pluggablecloud.com ./smoke-all.sh    check a deployed stack
 set -uo pipefail
 cd "$(dirname "$0")"
 
-GW="http://localhost:${APP_PORT:-8080}"
+GW="${GATEWAY_URL:-http://localhost:${APP_PORT:-8080}}"; GW="${GW%/}"
 VERBOSE=false; [ "${1:-}" = "-v" ] && VERBOSE=true
 
 # service | owner | path  (GET only; path variables filled with ids that exist in the seed data)

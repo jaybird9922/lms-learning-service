@@ -5,11 +5,15 @@
 # Needs only curl and grep (works in Git Bash). Exit code 0 only if every check passes.
 #
 #   ./test-learning.sh            (run ./start.sh first and wait until ./test.sh passes)
+#   GATEWAY_URL=https://academy.pluggablecloud.com ./test-learning.sh
+#                                 test a deployed stack; the checks that need local docker
+#                                 (service log, Zipkin) are skipped
 set -uo pipefail
 cd "$(dirname "$0")"
 
-GW="http://localhost:${APP_PORT:-8080}"
+GW="${GATEWAY_URL:-http://localhost:${APP_PORT:-8080}}"; GW="${GW%/}"
 ZIPKIN="http://localhost:${ZIPKIN_PORT:-9411}"
+REMOTE=false; [ -n "${GATEWAY_URL:-}" ] && REMOTE=true
 PASS=0; FAIL=0
 
 ok()   { echo "  PASS  $1"; PASS=$((PASS+1)); }
@@ -99,6 +103,13 @@ call GET /api/dashboard/analytics "$STUDENT"
 check "student1 dashboard analytics -> 200" "$CODE" 200
 has   "dashboard shows learning progress for Winter Calculus Lab" "$BODY" '"name":"Winter Calculus Lab"'
 echo
+
+if $REMOTE; then
+  echo "(remote stack: skipping the Zipkin and service-log checks, which need local docker)"
+  echo
+  echo "$PASS passed, $FAIL failed"
+  [ "$FAIL" -eq 0 ]; exit
+fi
 
 echo "Tracing (Zipkin)"
 SERVICES=$(curl -s --max-time 10 "$ZIPKIN/api/v2/services")
